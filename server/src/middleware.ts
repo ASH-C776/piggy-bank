@@ -12,6 +12,10 @@ const PUBLIC_PATHS = new Set([
   '/api/auth/parent-login',
   '/api/auth/child-login',
   '/api/auth/children',
+  // C0 连接探测：无鉴权，安卓端靠它判断"能否连上服务端"（不是手机有没有网）
+  '/api/health',
+  // C1 用 refresh token 续期，不走 JWT（否则 JWT 过期就永远续不回来）
+  '/api/auth/refresh',
 ]);
 
 export function registerAuthHook(app: FastifyInstance) {

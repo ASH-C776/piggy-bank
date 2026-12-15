@@ -25,6 +25,7 @@ import { registerExchangeRequestsRoutes } from './routes/exchange-requests.js';
 import { registerGrowthRoutes } from './routes/growth.js';
 import { registerBackupRoutes } from './routes/backup.js';
 import { registerAboutRoutes } from './routes/about.js';
+import { registerSyncRoutes } from './routes/sync.js';
 import { startBackupScheduler } from './backup.js';
 
 async function main() {
@@ -98,6 +99,7 @@ async function main() {
     registerGrowthRoutes(api);
     registerBackupRoutes(api);
     registerAboutRoutes(api);
+    registerSyncRoutes(api); // C0 health / C2 sync/push / C3 sync/pull
   }, { prefix: '/api' });
 
   if (existsSync(config.webDist)) {

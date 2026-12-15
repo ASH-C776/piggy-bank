@@ -1,9 +1,32 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { getDb } from '../db/index.js';
-import { hashPassword, verifyPassword, signToken, isValidPin } from '../auth.js';
+import {
+  hashPassword, verifyPassword, signToken, isValidPin,
+  generateRefreshToken, hashRefreshToken, safeHashEqual, REFRESH_TTL_SECONDS,
+} from '../auth.js';
 import { config } from '../config.js';
 import { requireParent } from '../middleware.js';
+
+/**
+ * 签发一对 token（JWT 7d + refresh 30d），refresh 只入库哈希。
+ * 家长登录、孩子登录、refresh 续期三处共用，保证口径一致。
+ */
+async function issueTokens(user: { id: number; role: 'parent' | 'child'; name: string; token_version?: number }) {
+  const db = getDb();
+  const tv = user.token_version ?? 0;
+  const token = await signToken({ sub: user.id, role: user.role, name: user.name, tv });
+  const { token: refreshToken, hash } = generateRefreshToken();
+  const expiresAt = Math.floor(Date.now() / 1000) + REFRESH_TTL_SECONDS;
+  db.prepare(
+    `INSERT INTO refresh_tokens (token_hash, user_id, token_version, expires_at) VALUES (?, ?, ?, ?)`
+  ).run(hash, user.id, tv, expiresAt);
+  return {
+    token,
+    refreshToken,
+    expiresIn: 7 * 24 * 3600,
+  };
+}
 
 const parentLoginSchema = z.object({
   username: z.string().min(1),
@@ -48,8 +71,8 @@ export function registerAuthRoutes(app: FastifyInstance) {
     const ok = await verifyPassword(password, user.password_hash);
     if (!ok) return reply.code(401).send({ error: 'invalid_credentials' });
 
-    const token = await signToken({ sub: user.id, role: 'parent', name: user.name, tv: user.token_version ?? 0 });
-    return { token, user: { id: user.id, name: user.name, role: 'parent', avatar: user.avatar } };
+    const tokens = await issueTokens(user);
+    return { ...tokens, user: { id: user.id, name: user.name, role: 'parent', avatar: user.avatar } };
   });
 
   // 小孩PIN登录（bcrypt 校验 + 失败锁定）
@@ -79,8 +102,8 @@ export function registerAuthRoutes(app: FastifyInstance) {
     }
 
     loginFails.delete(userId);
-    const token = await signToken({ sub: user.id, role: 'child', name: user.name, tv: user.token_version ?? 0 });
-    return { token, user: { id: user.id, name: user.name, role: 'child', avatar: user.avatar, totalPoints: user.total_points } };
+    const tokens = await issueTokens(user);
+    return { ...tokens, user: { id: user.id, name: user.name, role: 'child', avatar: user.avatar, totalPoints: user.total_points } };
   });
 
   // 小孩列表（用于登录页选择身份）
@@ -90,6 +113,55 @@ export function registerAuthRoutes(app: FastifyInstance) {
       'SELECT id, name, avatar FROM users WHERE role = ? ORDER BY id'
     ).all('child');
     return { children };
+  });
+
+  // C1 · JWT 续期（refresh token 轮换）
+  // 无 JWT 鉴权（PUBLIC_PATHS 已放行），靠 refresh token 本身；命中即作废旧串再发新对，防重放。
+  app.post('/auth/refresh', async (req, reply) => {
+    const body = req.body as { refreshToken?: unknown };
+    if (typeof body?.refreshToken !== 'string' || !body.refreshToken) {
+      return reply.code(400).send({ error: 'invalid_input' });
+    }
+    const db = getDb();
+    const hash = hashRefreshToken(body.refreshToken);
+    const row = db.prepare(
+      'SELECT token_hash, user_id, token_version, expires_at FROM refresh_tokens WHERE token_hash = ?'
+    ).get(hash) as
+      | { token_hash: string; user_id: number; token_version: number; expires_at: number }
+      | undefined;
+
+    if (!row || !safeHashEqual(row.token_hash, hash)) {
+      return reply.code(401).send({ error: 'invalid_refresh_token' });
+    }
+    if (row.expires_at <= Math.floor(Date.now() / 1000)) {
+      // 过期顺手清理
+      db.prepare('DELETE FROM refresh_tokens WHERE token_hash = ?').run(row.token_hash);
+      return reply.code(401).send({ error: 'invalid_refresh_token' });
+    }
+    const user = db.prepare('SELECT id, role, name, token_version FROM users WHERE id = ?')
+      .get(row.user_id) as
+      | { id: number; role: 'parent' | 'child'; name: string; token_version: number }
+      | undefined;
+    if (!user) return reply.code(401).send({ error: 'invalid_refresh_token' });
+    // 改密/改 PIN 后 tv 递增 → 旧 refresh 整体失效
+    if ((user.token_version ?? 0) !== row.token_version) {
+      db.prepare('DELETE FROM refresh_tokens WHERE user_id = ?').run(row.user_id);
+      return reply.code(401).send({ error: 'token_version_changed' });
+    }
+
+    // 轮换：JWT 签名是异步的（jose），不能包进 better-sqlite3 的同步事务；
+    // 所以先在事务外签好新 token，再用同步事务原子地「删旧 refresh + 插新 refresh」。
+    const tv = user.token_version ?? 0;
+    const token = await signToken({ sub: user.id, role: user.role, name: user.name, tv });
+    const { token: refreshToken, hash: newHash } = generateRefreshToken();
+    const expiresAt = Math.floor(Date.now() / 1000) + REFRESH_TTL_SECONDS;
+    db.transaction(() => {
+      db.prepare('DELETE FROM refresh_tokens WHERE token_hash = ?').run(row.token_hash);
+      db.prepare(
+        'INSERT INTO refresh_tokens (token_hash, user_id, token_version, expires_at) VALUES (?, ?, ?, ?)'
+      ).run(newHash, user.id, tv, expiresAt);
+    })();
+    return { token, refreshToken, expiresIn: 7 * 24 * 3600 };
   });
 
   // 当前用户信息（camelCase 字段名）

@@ -143,3 +143,30 @@ CREATE TABLE IF NOT EXISTS settings (
   value TEXT NOT NULL,
   updated_at INTEGER NOT NULL DEFAULT (unixepoch())
 );
+
+-- ── 离线同步（S0-S5）────────────────────────────────────────────
+-- 同步幂等表：记录已结算的客户端操作，重复投递原样返回缓存结果，不重复计分。
+-- op_id  PRIMARY KEY 保证并发下只有一个能写入并执行（契约 C2）。
+CREATE TABLE IF NOT EXISTS applied_ops (
+  op_id          TEXT PRIMARY KEY,          -- 客户端 clientOpId（uuid-v4）
+  device_id      TEXT,                      -- 设备标识，诊断用
+  op             TEXT NOT NULL,             -- 操作类型枚举
+  result_json    TEXT NOT NULL,             -- 首次结算结果，重复投递原样返回
+  server_version INTEGER NOT NULL,          -- 结算时的服务端镜像版本
+  created_at     INTEGER NOT NULL DEFAULT (unixepoch())
+);
+
+-- refresh token：只存哈希不存明文，30 天有效，每次续期轮换（契约 C1）。
+-- 改密/改 PIN 时 users.token_version 递增，本表校验时比对 tv 失败即整体失效。
+CREATE TABLE IF NOT EXISTS refresh_tokens (
+  token_hash    TEXT PRIMARY KEY,           -- SHA-256(refreshToken)
+  user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_version INTEGER NOT NULL,           -- 签发时的 token_version
+  expires_at    INTEGER NOT NULL,           -- Unix 秒
+  created_at    INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user ON refresh_tokens(user_id);
+
+-- 全局镜像版本号：任何成功结算的事务内 +1，供 sync/pull 判断增量/全量与数据新鲜度。
+-- 存一行在 settings 里（key='_sync_version'），家庭单库无需给每张表加 version 列。
+INSERT OR IGNORE INTO settings (key, value) VALUES ('_sync_version', '0');
