@@ -1,7 +1,7 @@
 appname=com.piggybank.app
-version=1.5.6
+version=1.5.7
 display_name=存钱罐
-desc=家庭儿童积分管理。<br>· 日常项打卡、临时任务、手动加减分，家长审核后到账<br>· 积分商城兑换、现金兑换（可设汇率）<br>· 身高体重成长曲线，对照中国儿童生长标准看百分位，支持多孩子按年龄对比<br>· 家长端/孩子端分离，数据存在自己 NAS 上<br><br>默认管理员账号 admin / admin123，安装后请尽快修改；JWT_SECRET 建议在应用设置中自行指定。
+desc=家庭儿童积分管理。<br>· 日常项打卡、临时任务、手动加减分，家长审核后到账<br>· 积分商城兑换、现金兑换（可设汇率）<br>· 身高体重成长曲线，对照中国儿童生长标准看百分位，支持多孩子按年龄对比<br>· 家长端/孩子端分离，数据存在自己 NAS 上<br>· 另有独立安卓客户端 App，可在应用内「关于」页下载<br><br>默认管理员账号 admin / admin123，安装后请尽快修改；JWT_SECRET 建议在应用设置中自行指定。
 platform=x86
 source=thirdparty
 # 开发/维护者信息（上架审核时按实际填写）
@@ -13,7 +13,7 @@ maintainer_url=https://gitee.com/kijeye/piggy-bank
 service_port=3000
 os_min_version=1.2.0
 # 更新说明（应用中心更新界面展示，面向用户、保持简洁）
-changelog=新增离线同步能力：服务端提供健康检查、草稿推送（幂等+业务冲突）、全量镜像拉取与 token 轮换接口，为原生安卓客户端的离线录入/回家自动同步打底。修复刷新 token 时新旧访问令牌字节相同的问题（签发加入唯一 jti，轮换真正生效）。结算权仍在服务端，本地只提交草稿，多设备串行重放不重复计分。
+changelog=「关于」页新增「安卓客户端」说明与下载入口：本应用只包含服务端与网页端，另有独立安卓 App 可单独下载安装，装好后填写 NAS 地址即可连接，数据仍保存在自己的 NAS 上。
 desktop_uidir=ui
 desktop_applaunchname=com.piggybank.app.main
 # 数据全存在容器卷里，不需要用户授权 NAS 目录

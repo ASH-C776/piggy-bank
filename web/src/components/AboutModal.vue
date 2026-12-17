@@ -48,6 +48,11 @@ const repoShort = computed(() =>
 // （components/ 下没有这个文件，直接构建失败），故用绑定值。
 const logoUrl = './piggy-bank.png';
 
+// 独立安卓 App 下载页（方案 A：静态外链，不依赖服务端新接口）。
+// Gitee 国内访问稳，排前面；GitHub 兜底。
+const GITEE_RELEASES_URL = 'https://gitee.com/kijeye/piggy-bank/releases';
+const GITHUB_RELEASES_URL = 'https://github.com/ASH-C776/piggy-bank/releases';
+
 /** 更新内容预览：manifest changelog 是单行 HTML（<br> 分隔、· 前缀），
  *  去标签后压成一句话并截断——只当「值不值得升」的参考，完整说明去仓库看 */
 const changelogPreview = computed(() => {
@@ -156,6 +161,23 @@ function formatTime(ts: number): string {
           <button class="btn btn-ghost" :disabled="checking" @click="load(true)">
             {{ checking ? '检查中...' : '重试' }}
           </button>
+        </div>
+      </div>
+
+      <div class="section-title">安卓客户端</div>
+
+      <!-- 方案 A：仅说明 + 外链。FPK 只含服务端和网页端，不含安卓安装包 -->
+      <div class="update-card">
+        <p class="u-hint">
+          另有独立的安卓 App（Android 8.0 及以上），本应用只包含服务端与网页端，不含安装包。需要手机端时可前往下载安装：装好后填写这台 NAS 的地址即可连接，数据仍保存在你自己的 NAS 上，后续版本在 App 内自动检查更新。
+        </p>
+        <div class="u-actions">
+          <a class="btn btn-primary" :href="GITEE_RELEASES_URL" target="_blank" rel="noopener">
+            Gitee 下载
+          </a>
+          <a class="btn btn-ghost" :href="info?.releasesUrl ?? GITHUB_RELEASES_URL" target="_blank" rel="noopener">
+            GitHub 下载
+          </a>
         </div>
       </div>
     </div>
