@@ -10,7 +10,10 @@ maintainer_url=https://gitee.com/kijeye/piggy-bank
 # 分发者（社区转发打包时填转发者）
 #distributor=
 #distributor_url=
+# 服务端口声明：与 app/docker/docker-compose.yaml 的宿主机映射端口 0.0.0.0:3000:3000 保持一致
+# Docker 应用由系统管理容器启停，启动前由系统检测端口占用并提示用户
 service_port=3000
+checkport=true
 os_min_version=1.2.0
 # 更新说明（应用中心更新界面展示，面向用户、保持简洁）
 changelog=「关于」页新增「安卓客户端」说明与下载入口：本应用只包含服务端与网页端，另有独立安卓 App 可单独下载安装，装好后填写 NAS 地址即可连接，数据仍保存在自己的 NAS 上。

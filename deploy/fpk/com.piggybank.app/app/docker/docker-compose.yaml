@@ -16,9 +16,11 @@ services:
     container_name: piggy-bank
     restart: unless-stopped
     # 保留端口直连：局域网（含 APK 填内网 IP）走这条路，最直接也最快。
-    # 注意这条路在公网上不可达，外网访问靠的是下面的统一网关。
+    # 显式绑定 0.0.0.0（仅 IPv4），避免短格式映射让 Docker 同时监听
+    # 公网 IPv6 的 :::3000（服务本身只监听 IPv4，审核会判定为公网暴露风险）。
+    # 外网访问不靠此端口，走下面的统一网关。
     ports:
-      - "3000:3000"
+      - "0.0.0.0:3000:3000"
     environment:
       - NODE_ENV=production
       - PORT=3000
@@ -55,3 +57,14 @@ services:
       # 末尾的 :- 默认值只是兜底：万一飞牛没导出该变量，也能落到标准安装位置，
       # 不至于因为一个空挂载路径导致容器起不来。
       - ${TRIM_APPDEST:-/vol1/@appcenter/com.piggybank.app}:/app/gateway
+    # ── 网络：复用飞牛系统 bridge ────────────────────────────────────────
+    # 不声明 networks 时，Docker Compose 会为本项目自动新建一个默认 bridge
+    # （形如 docker_default），额外占用一个网段，飞牛上架审核会因此驳回。
+    # 显式接入系统预置的 trim-default（external: true → compose 不新建网络），
+    # 单容器应用无需独立网段，端口映射与统一网关均不受影响。
+    networks:
+      - trim-default
+
+networks:
+  trim-default:
+    external: true

@@ -1,0 +1,12 @@
+# 发布签名材料与本地配置：绝不入库
+keystore/
+keystore.properties
+
+# 构建产物与本地路径配置
+.gradle/
+.kotlin/
+build/
+app/build/
+local.properties
+*.iml
+.idea/

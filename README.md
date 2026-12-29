@@ -42,6 +42,17 @@
 
 ---
 
+## 原生 Android 客户端（Kotlin / Compose）
+
+`android/` 目录是独立原生 Android 客户端的完整源码（Kotlin 2.0.21 + Jetpack Compose + Material 3 + Room + DataStore + OkHttp），与 Web 端共用同一套服务端接口：
+
+- 家长端 / 孩子端分离，对接同一 NAS 服务；离线可查看本地镜像，写操作进入 outbox 队列联网后同步
+- 与 Web 端一致的 WebSocket 实时提醒（审核结果、新申请、成长记录、数据恢复）
+- 账号管理、积分流水、家长端商城管理（商品增删改 / 上下架 / 现金汇率）、成长记录删除含退款
+- Material 矢量图标与品牌字体，应用内自动检查 GitHub / Gitee Release 更新
+
+正式安装包见 [Releases](https://github.com/ASH-C776/piggy-bank/releases) 中的 `PiggyBank-*.apk`；编译与签名说明见 [android/README.md](./android/README.md)。首次打开请填写 NAS 服务地址。
+
 ## 界面预览
 
 <p align="center">
@@ -300,13 +311,15 @@ ports:
 
 ## 更新日志
 
-完整变更记录见 [CHANGELOG.md](./CHANGELOG.md)。当前版本 **v1.5.2**：
+完整变更记录见 [CHANGELOG.md](./CHANGELOG.md)。服务端 / 飞牛应用包 **v1.5.7**，原生 Android 客户端 **v2.0.12**：
 
 - **界面精简**：底部导航去掉「流水」页（入口合并到总览），头像菜单图标统一为线条 SVG、行距更紧凑
 - **数据备份与恢复**：快照式备份，自动每日保留 7 份，恢复需家长密码二次确认
 - **成长记录**：多孩子成长曲线对比，按年龄对齐参照中国儿童生长标准看百分位
 - **关于与检查更新**：设置内查看版本/作者，一键检查 GitHub 是否有新版本
 - **飞牛 fnOS**：接入统一网关，FN Connect 外网可远程打开；新增 fpk 应用包，升级覆盖安装不丢数据
+- **v1.5.6 / v1.5.7**：服务端离线同步接口（`/sync/push`、`/sync/pull`、refresh token 轮换）、WebSocket 实时推送；「关于」页新增安卓客户端下载入口；飞牛 fpk 端口显式绑定 `0.0.0.0:3000`，避免 IPv6 公网暴露
+- **Android 2.0.12**：账号管理、积分流水独立页、成长记录删除退款、孩子端主页概览、家长商城管理与长按菜单、实时推送提醒、Material 矢量图标与品牌字体、系统返回键修复
 
 ---
 

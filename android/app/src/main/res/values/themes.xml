@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      启动窗口主题：只负责在 Compose 首帧之前铺米橘底色（与家长端一致），避免白屏闪一下。
+      Compose 内部的配色全部走 Theme.kt 的 PiggyTheme（token 复刻自 main.css）。
+    -->
+    <style name="Theme.Piggy" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bg_fallback</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
